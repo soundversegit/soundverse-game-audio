@@ -66,21 +66,24 @@ never allocates, locks or frees. Places are in metres.
 
 ## Start on your platform
 
-Unity, the web and Android need the library built once, with `native/build.sh build` and the names of the platforms you want: `mac`, `windows`,
+**Ready-made files are under [Releases](https://github.com/soundversegit/soundverse-game-audio/releases/latest):** one download for the web, one with the
+libraries for Windows, Linux, Mac, Android and iOS. With those you can skip the building below.
+
+To build them yourself: Unity, the web and Android need the library built once, with `native/build.sh build` and the names of the platforms you want: `mac`, `windows`,
 `linux`, `wasm`, `android`, `ios`. Windows, Linux and web need [Zig 0.17.1](https://ziglang.org/download/) (`ZIG=/path/to/zig`), Android the NDK
 (`NDK=/path/to/ndk`), Mac and iOS a Mac with Xcode.
 
 **Unreal Engine.** Put this folder into your project's `Plugins` folder and add `SoundverseAudio` to your module's dependencies. Then
 `USoundverseSubsystem::Get(this)->GetEngine()` is the engine of that game world.
 
-**Unity.** Copy `unity/com.soundverse.game-audio` into your project's `Packages` folder, and the built libraries into `Assets/Plugins`. Put the
-`Soundverse` component on any object.
+**Unity.** Copy `unity/com.soundverse.game-audio` into your project's `Packages` folder, and the libraries into `Assets/Plugins`. Click each
+library and choose its platform and processor in the Inspector. Put the `Soundverse` component on any object.
 
 ```csharp
 SoundverseAudio.Instance.Play("Crash", transform.position);
 ```
 
-**Web: JavaScript, Three.js, Babylon.js, Phaser, WebXR.** After `native/build.sh build wasm`, run `node web/build.mjs build/wasm/soundverse.wasm`
+**Web: JavaScript, Three.js, Babylon.js, Phaser, WebXR.** Serve the three files of the web download. Or, after `native/build.sh build wasm`, run `node web/build.mjs build/wasm/soundverse.wasm`
 and serve the three files in `web/dist`. Start it in a click, because browsers want one before sound.
 
 ```js
