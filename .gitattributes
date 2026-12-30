@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat eol=crlf
+*.dll binary
+*.so binary
+*.a binary
+*.wasm binary

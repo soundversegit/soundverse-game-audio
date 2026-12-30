@@ -1,0 +1,192 @@
+# One scene on every platform GitHub has a machine for, and one question at the end: is it the same sound?
+# Started by hand only (Actions > platforms > Run workflow): the Windows and Mac machines cost money.
+# The Windows and Linux files that run here are the ones built in "build", byte for byte.
+name: platforms
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: platforms
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  build:
+    name: build Windows, Linux and web, run web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Zig 0.17.1
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/zig.tar.xz" https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+          echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  $RUNNER_TEMP/zig.tar.xz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/zig" && tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP/zig" --strip-components=1
+          echo "ZIG=$RUNNER_TEMP/zig/zig" >> "$GITHUB_ENV"
+      - name: The libraries
+        run: |
+          native/build.sh "$PWD/build" windows linux wasm | tee build.out
+          ! grep -E '^FAILED|not built' build.out
+      - name: The scene in C, next to each library
+        run: |
+          for A in x86_64 aarch64; do
+            "$ZIG" cc -O2 -target $A-windows-gnu tests/platform/scene.c build/windows-$A/soundverse.lib -o build/windows-$A/scene.exe
+            "$ZIG" cc -O2 -target $A-linux-gnu.2.28 tests/platform/scene.c -Lbuild/linux-$A -lsoundverse '-Wl,-rpath,$ORIGIN' -o build/linux-$A/scene
+          done
+      - name: The scene in JavaScript
+        run: |
+          mkdir -p heard
+          node tests/platform/scene.mjs build/wasm/soundverse.wasm tests/platform/scene.txt heard/web-node.f32
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libraries
+          path: build
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: heard-web
+          path: heard
+          if-no-files-found: error
+          retention-days: 14
+
+  run:
+    name: run ${{ matrix.is }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { is: windows-x86_64, on: windows-latest }
+          - { is: windows-aarch64, on: windows-11-arm }
+          - { is: linux-x86_64, on: ubuntu-24.04 }
+          - { is: linux-aarch64, on: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libraries
+          path: build
+      - name: The scene in C
+        run: |
+          mkdir -p heard; cd build/${{ matrix.is }}; chmod +x scene* || true
+          ./scene ../../tests/platform/scene.txt ../../heard/${{ matrix.is }}-c.f32
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: The scene through the C# of the Unity package
+        run: |
+          dotnet build tests/platform/csharp/scene.csproj -c Release -o cs -v quiet
+          cp build/${{ matrix.is }}/*soundverse.* cs/
+          dotnet cs/scene.dll tests/platform/scene.txt heard/${{ matrix.is }}-csharp.f32
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: heard-${{ matrix.is }}
+          path: heard
+          retention-days: 14
+
+  msvc:
+    name: Windows with Microsoft's compiler
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The library, by cl
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          mkdir build\msvc
+          cl /nologo /std:c++20 /O2 /DNDEBUG /EHsc /W3 /utf-8 /LD /I Source\SoundverseAudio\Public /I native native\soundverse.cpp /Fo:build\msvc\ /Fe:build\msvc\soundverse.dll
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: The scene on it
+        run: |
+          mkdir -p heard
+          dotnet build tests/platform/csharp/scene.csproj -c Release -o cs -v quiet
+          cp build/msvc/soundverse.dll cs/
+          dotnet cs/scene.dll tests/platform/scene.txt heard/windows-msvc-csharp.f32
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: heard-msvc
+          path: heard
+          retention-days: 14
+      - name: The engine's own tests
+        if: always()
+        run: |
+          cmake -B build/cmake
+          cmake --build build/cmake --config Release --parallel
+          ctest --test-dir build/cmake -C Release --output-on-failure
+
+  apple:
+    name: Mac and iPhone simulator
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The libraries, Mac and iPhone
+        run: |
+          xcodebuild -version
+          native/build.sh "$PWD/build" mac ios | tee build.out
+          ! grep -E '^FAILED|not built' build.out
+      - name: The scene in C on the Mac (what the others are compared with)
+        run: |
+          mkdir -p heard
+          clang -O2 tests/platform/scene.c -Lbuild/mac -lsoundverse -Wl,-rpath,"$PWD/build/mac" -o build/mac/scene
+          build/mac/scene tests/platform/scene.txt heard/mac.f32
+      - name: The scene in Swift on the Mac
+        run: swift run -c release scene tests/platform/scene.txt heard/mac-swift.f32
+      - name: The Swift package for a real iPhone (built, not run)
+        run: xcodebuild build -quiet -scheme Soundverse -destination 'generic/platform=iOS' -derivedDataPath build/xcode CODE_SIGNING_ALLOWED=NO
+      - name: The scene in Swift and in C on an iPhone simulator
+        run: |
+          S=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          swift build -c release --scratch-path build/sim --triple arm64-apple-ios15.0-simulator --sdk "$S" --product scene
+          xcrun clang -O2 -target arm64-apple-ios15.0-simulator -isysroot "$S" -DSV_STATIC tests/platform/scene.c build/ios/iphonesimulator/libsoundverse.a -lc++ -o build/ios/scene
+          P=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in l if "iPhone" in d["name"]))')
+          xcrun simctl boot "$P"; xcrun simctl bootstatus "$P"
+          xcrun simctl spawn "$P" "$PWD/build/ios/scene" "$PWD/tests/platform/scene.txt" "$PWD/heard/iphone-simulator-c.f32"
+          xcrun simctl spawn "$P" "$(swift build -c release --scratch-path build/sim --triple arm64-apple-ios15.0-simulator --sdk "$S" --show-bin-path)/scene" "$PWD/tests/platform/scene.txt" "$PWD/heard/iphone-simulator-swift.f32"
+          xcrun simctl shutdown "$P"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: heard-apple
+          path: heard
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libraries-apple
+          path: |
+            build/mac/libsoundverse.dylib
+            build/ios/*/libsoundverse.a
+          retention-days: 14
+
+  compare:
+    name: the same sound everywhere
+    needs: [build, run, msvc, apple]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: heard-*
+          path: heard
+          merge-multiple: true
+      - name: Everything here, and everything alike
+        run: |
+          ALL="web-node windows-x86_64-c windows-x86_64-csharp windows-aarch64-c windows-aarch64-csharp windows-msvc-csharp linux-x86_64-c linux-x86_64-csharp linux-aarch64-c linux-aarch64-csharp mac-swift iphone-simulator-c iphone-simulator-swift"
+          GONE=0; HERE=(); for N in $ALL; do if [ -s "heard/$N.f32" ]; then HERE+=("heard/$N.f32"); else echo "MISSING $N: it did not run" | tee -a "$GITHUB_STEP_SUMMARY"; GONE=1; fi; done
+          python3 -I tests/platform/compare.py heard/mac.f32 "${HERE[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $GONE

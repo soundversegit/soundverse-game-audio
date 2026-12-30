@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Soundverse in the browser</title><button id="go">Start</button>
+<script type="module">
+import { Soundverse } from "../dist/index.js";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+window.run = async () => {
+	const said = [], t0 = performance.now(), sv = await Soundverse.start({ base: "../dist/", onError: (m) => said.push(m) }), started = performance.now() - t0;
+	const split = sv.context.createChannelSplitter(2), ears = [0, 1].map((k) => { const a = sv.context.createAnalyser(); a.fftSize = 8192; split.connect(a, k); return a; }); sv.node.connect(split);
+	const loud = () => ears.map((a) => { const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); return Math.sqrt(b.reduce((s, x) => s + x * x, 0) / b.length); });
+	const out = { started_ms: +started.toFixed(0), rate: sv.context.sampleRate, state: sv.context.state, base_latency_ms: +(1000 * sv.context.baseLatency).toFixed(1), output_latency_ms: +(1000 * (sv.context.outputLatency || 0)).toFixed(1), instruments: sv.instruments.length, sounds: sv.sounds.length };
+	await wait(200); out.silent = loud();
+	const rain = sv.play("Rain", { gain: 0.5 }); await wait(500); out.rain = loud(); rain.stop(0.05); await rain.ended; await wait(250); out.after = loud();
+	// To the right of a camera that looks along -Z, then turned round.
+	const eye = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1], back = [-1,0,0,0, 0,1,0,0, 0,0,-1,0, 0,0,0,1];
+	sv.follow(eye); const heli = sv.play("Helicopter", { at: [8, 0, 0] }); await wait(600); out.right = loud(); sv.follow(back); await wait(600); out.turned = loud(); heli.stop(); await heli.ended;
+	const me = sv.openPlayer("Violin"); me.press(0, 69); await wait(700); out.violin = loud(); me.release(0); me.close(1);
+	const buf = new AudioBuffer({ length: 4800, sampleRate: 48000 }); buf.getChannelData(0).forEach((_, i, a) => { a[i] = Math.sin(i / 10) * 0.5; });
+	const own = sv.play(sv.add(buf)); await own.ended; out.own_ended = true;
+	sv.play("Dragon"); const door = sv.make({ text: "a door" }); await door.settled; out.no_relay = [door.state, door.why];
+	out.stats = await sv.stats(); out.said = said; sv.close(); return out;
+};
+document.getElementById("go").onclick = () => window.run().then((o) => { document.title = "done"; console.log(o); });
+</script>

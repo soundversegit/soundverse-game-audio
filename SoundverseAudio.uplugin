@@ -1,0 +1,14 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Soundverse Game Audio Engine",
+	"Description": "Ten playable instruments and a hundred sound effects worked out live, your own recordings placed in the world, and sounds made to order by Soundverse through your own relay.",
+	"Category": "Audio",
+	"CreatedBy": "Soundverse",
+	"CanContainContent": false,
+	"Modules": [
+		{ "Name": "SoundverseAudio", "Type": "Runtime", "LoadingPhase": "PreDefault" },
+		{ "Name": "SoundverseCloud", "Type": "Runtime", "LoadingPhase": "Default" }
+	]
+}

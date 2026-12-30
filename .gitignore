@@ -1,0 +1,10 @@
+/build/
+/web/dist/
+.build/
+bin/
+obj/
+*.f32
+*.log
+__pycache__/
+.DS_Store
+.env*

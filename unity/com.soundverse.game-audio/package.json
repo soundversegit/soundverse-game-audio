@@ -1,0 +1,10 @@
+{
+	"name": "com.soundverse.game-audio",
+	"version": "1.0.0",
+	"displayName": "Soundverse Game Audio Engine",
+	"description": "Instruments and sounds worked out live, your own recordings placed in the world, and sounds made to order by Soundverse through your own relay.",
+	"unity": "2022.3",
+	"license": "Apache-2.0",
+	"author": { "name": "Soundverse", "url": "https://www.soundverse.ai" },
+	"dependencies": { "com.unity.modules.audio": "1.0.0", "com.unity.modules.unitywebrequest": "1.0.0" }
+}

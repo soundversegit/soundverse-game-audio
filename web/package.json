@@ -1,0 +1,10 @@
+{
+	"name": "@soundverse/game-audio",
+	"version": "1.0.0",
+	"description": "Soundverse Game Audio Engine for the browser: instruments and sounds worked out live on the sound thread. Three.js, Babylon.js, Phaser, WebXR or plain JavaScript.",
+	"type": "module",
+	"main": "dist/index.js",
+	"exports": { ".": "./dist/index.js", "./engine": "./src/engine.js", "./dist/*": "./dist/*" },
+	"files": ["dist", "src"],
+	"license": "Apache-2.0"
+}
