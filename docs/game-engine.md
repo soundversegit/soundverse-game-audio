@@ -16,9 +16,9 @@ sound is made by the Soundverse API, which costs money and opens with a monthly 
 | Every further playlist | 10 USD a month for each playlist, per game | coming |
 | Listening to playlists, up to 100 hours a month per game, all players together | free | coming |
 | Listening beyond that | what the streaming costs us, with nothing added | coming |
-| More instruments and more built-in sound effects | paid, no price set yet | coming |
+| Packs with more instruments and more built-in sound effects | 10 USD a month for each pack, per game | coming |
 
-"Coming" means that it can't be used or bought today. Those lines are our plans as of 31 December 2026 and may change before they start.
+"Coming" means that it can't be used or bought today. Those lines are our plans as of 1 January 2027 and may change before they start.
 
 The free part that is here now works offline and never asks anybody anything.
 

@@ -31,9 +31,9 @@ asks Soundverse for any sound you can describe. One engine for Unreal, Unity, th
 |---|---|---|
 | **Soundverse playlists in your game** | The first 10 playlists of each game | 10 USD a month for each further playlist, per game |
 | **Listening to them** | 100 hours a month per game, all players together | What the streaming costs us, with nothing added |
-| **More instruments and sound effects** | The 10 and the 100 above stay free | Paid. No price is set yet |
+| **Packs with more instruments and sound effects** | The 10 and the 100 above stay free | 10 USD a month for each pack, per game |
 
-These are our plans as of 31 December 2026, and they may change before they start.
+These are our plans as of 1 January 2027, and they may change before they start.
 
 ## Start in C++
 
