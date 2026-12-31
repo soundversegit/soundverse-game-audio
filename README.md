@@ -23,7 +23,7 @@ asks Soundverse for any sound you can describe. One engine for Unreal, Unity, th
 | **Any other sound effect** | "a heavy wooden door slams shut" |
 | **Music and songs** | With your own lyrics, if you like |
 | **The price** | [Plans](https://platform.soundverse.ai/enterprise-platform/plans) start at 99 USD a month. That amount comes back as credit, and each sound you make is paid out of it. Use beyond the credit is billed on top, at your plan's rate |
-| **Not in the plans** | The Sync licence, the one Soundverse lists for games. Read [this](docs/game-engine.md#before-you-release-a-game-with-made-sounds) before you release a game with made sounds |
+| **Releasing your game** | A released game with made sounds, music or songs needs a Sync licence. With it, they are covered. The plans don't include it: [how to get it](docs/game-engine.md#before-you-release-a-game-with-made-sounds) |
 
 **Coming, not available yet.** Nothing here can be bought or used today.
 

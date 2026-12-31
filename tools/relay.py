@@ -10,8 +10,9 @@ is made and paid for once, however many players ask for it. Only Python (3.9 or 
   --port 8787          where it listens
   --folder sounds      where the sounds are kept
   --most-a-day 10      no more than so many new sounds in 24 hours. Every one costs money
-  --license 1          the Soundverse licence the sounds are made under: 1 Royalty-Free ... 4 Sync, 5 Master. Soundverse lists games
-                       under 4, which the monthly plans don't include: write to api@soundverse.ai before you release a game with made sounds
+  --license 1          the Soundverse licence the sounds are made under: 1 Royalty-Free, for building and trying ... 4 Sync, 5 Master. A released
+                       game needs 4 for its made sounds. The monthly plans don't include it: write to api@soundverse.ai before you release.
+                       A sound keeps the licence it was made under, so the sounds of each licence have a folder of their own: sounds/license-4
   --list wishes.json   [{"kind": "effect", "text": "a heavy wooden door slams shut", "seconds": 2}, ...]
   --anything           others can reach the relay and may still wish for whatever they like (they spend your money, up to --most-a-day)
   --check              only says whether your key opens the engine: is there a key, does Soundverse know it, does a monthly plan run on it
@@ -148,8 +149,9 @@ class Soundverse:
             what = {"prompt": wish["text"], "lyrics": wish["lyrics"], "versions": 1}
         for again in (False, True):
             body = {"tool_id": self.tool(wish["kind"], again), "license": self.license, "payload_json": json.dumps(what)}
+            order = once if self.license == 1 else f"{once}-license-{self.license}"      # the same wish under another licence is another order
             try:
-                return str(self.call("POST", "/v1/generations", body, **{"Idempotency-Key": once, "X-Soundverse-Strict-Inputs": "true"})["task_id"])
+                return str(self.call("POST", "/v1/generations", body, **{"Idempotency-Key": order, "X-Soundverse-Strict-Inputs": "true"})["task_id"])
             except No as e:
                 if e.error != "UnknownTool" or again:
                     raise
@@ -476,6 +478,11 @@ class Door(http.server.BaseHTTPRequestHandler):
             raise No(404, "NotFound", "there is nothing here")
 
 
+def shelf_folder(folder, license=1, pretend=False):
+    """Beeps never get in among the real ones, and a sound made under one licence never passes for one made under another."""
+    return os.path.join(folder, "pretend") if pretend else folder if license == 1 else os.path.join(folder, f"license-{license}")
+
+
 def serve(address, port, shelf, songs):
     s = http.server.ThreadingHTTPServer((address, port), Door)
     s.daemon_threads, s.shelf, s.songs = True, shelf, songs
@@ -507,10 +514,12 @@ def main():
     if o.list:
         with open(o.list, encoding="utf-8") as f:
             only = {name_of(clean(w)) for w in json.load(f)}
-    folder = os.path.join(o.folder, "pretend") if o.pretend else o.folder      # beeps never get in among the real ones
+    folder = shelf_folder(o.folder, o.license, o.pretend)
     shelf = Shelf(Pretend() if o.pretend else Soundverse(key, o.license) if key else NoKey(), folder, 1000 if o.pretend else o.most_a_day, only)
     s = serve(o.address, o.port, shelf, Songs(o.songs, folder) if o.songs else NoSongs())
     print(f"relay: http://{o.address}:{s.server_address[1]}  sounds in {os.path.abspath(folder)}" + ("  only pretending: beeps, no key, no money" if o.pretend else f"  at most {o.most_a_day} new sounds a day"), flush=True)
+    if key and not o.pretend and o.license < 4:
+        print(f"made under licence {o.license}, for building and trying. A released game needs 4, Sync: write to api@soundverse.ai before you release", flush=True)
     try:
         s.serve_forever()
     except KeyboardInterrupt:

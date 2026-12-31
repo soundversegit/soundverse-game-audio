@@ -145,6 +145,14 @@ def main():
         ask(p, "POST", "/v1/make", {"text": "a heavy wooden door", "seconds": 2}); check(len(made()) == n + 1, "said a little differently it is still the same")
         two = ask(p, "POST", "/v1/make", {**same, "variant": 2})[1]["id"]; until(p, two); check(two != ids[0] and len(made()) == n + 2, "another take is another sound")
 
+        # ---- the same wish under Sync, for the finished game: another order, in another folder
+        sync = relay.shelf_folder(folder, 4); n = len(made())
+        q = start(relay.serve("127.0.0.1", 0, relay.Shelf(relay.Soundverse(KEY, 4, base), sync, 100), relay.NoSongs()))
+        again = ask(q, "POST", "/v1/make", wish)[1]["id"]
+        check(until(q, again)["state"] == "ready" and again == id and len(made()) == n + 1 and made()[-1][3]["license"] == 4, "under Sync it is made anew, as licence 4", len(made()) - n)
+        check(made()[-1][2]["Idempotency-Key"] not in {r[2]["Idempotency-Key"] for r in made()[:-1]}, "and as an order of its own, so the old sound never comes back for it")
+        check(os.path.dirname(sync) == folder and os.path.exists(os.path.join(sync, id + ".wav")) and relay.shelf_folder("s") == "s" and relay.shelf_folder("s", 4, True) == os.path.join("s", "pretend"), "every licence keeps its sounds apart")
+
         # ---- music and songs
         m = ask(p, "POST", "/v1/make", {"kind": "music", "text": "slow violin", "seconds": 40})[1]["id"]; until(p, m)
         check(made()[-1][3]["tool_id"] == "mu" and json.loads(made()[-1][3]["payload_json"]) == {"prompt": "slow violin", "duration_seconds": 40, "versions": 1}, "music")

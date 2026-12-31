@@ -109,10 +109,13 @@ Behind it the relay uses the Soundverse API as documented: `GET /v1/account/bala
 
 ## Before you release a game with made sounds
 
-This is only about sounds, music and songs made by the Soundverse API. The built-in instruments and sound effects need no other licence than this
-engine's own, Apache-2.0.
+**A released game needs a Sync licence for its made sounds, music and songs. With it, they are covered.** The built-in instruments and sound
+effects need no other licence than this engine's own, Apache-2.0, and your own recordings are yours.
 
-What you may do with a made sound depends on the licence it was made under. The relay asks for licence 1, Royalty-Free, unless you start it with
-another one (`--license`). [Soundverse's list of licences](https://platform.soundverse.ai/agents.md) names games under licence 4, Sync, and the monthly
-plans don't include Sync today. So make and try your sounds, and write to <api@soundverse.ai> before you release the game. The
-[Terms of Service](https://www.soundverse.ai/terms-of-service) are what binds.
+1. **While you build and try,** the relay makes everything under licence 1, Royalty-Free. That is fine for a game that isn't out yet.
+2. **Before you release,** write to <api@soundverse.ai> for the Sync licence. The monthly plans don't include it.
+3. **Then start the relay with `--license 4`** and let it make the sounds of the finished game. A sound keeps the licence it was made under, so the ones
+   from step 1 don't become Sync later. They are made and paid for anew, and a new take never sounds quite the same: listen to them before you release.
+
+The relay keeps the sounds of each licence apart: licence 1 in `sounds`, licence 4 in `sounds/license-4`. So none from step 1 gets into the finished game
+by accident. The [Terms of Service](https://www.soundverse.ai/terms-of-service) are what binds.
